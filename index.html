@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevOps Bootcamp · От Linux до Kubernetes и оффера</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./vendor/xterm/xterm.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <!-- Global Top Navbar -->
+  <header class="site-header">
+    <div class="header-inner">
+      <button type="button" class="brand" id="brandBtn">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+            <path d="M9.5 9.5C6.462 9.5 4 11.962 4 15C4 18.038 6.462 20.5 9.5 20.5C12.2 20.5 13.7 18.4 15 15C16.3 11.6 17.8 9.5 20.5 9.5C23.538 9.5 26 11.962 26 15C26 18.038 23.538 20.5 20.5 20.5C18.5 20.5 16.9 19.3 15.9 17.6" stroke="#56FEAE" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M12.1 12.4C11.1 10.7 9.5 9.5 7.5 9.5" stroke="#56FEAE" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-name">DevOps Bootcamp</span>
+      </button>
+
+      <nav class="main-nav" aria-label="Разделы платформы">
+        <button type="button" class="nav-tab active" data-tab="roadmap">Программа</button>
+        <button type="button" class="nav-tab" data-tab="lesson">Обучение</button>
+        <button type="button" class="nav-tab" data-tab="poligon">Полигон <span class="nav-pill" id="poligonCountPill">0/12</span></button>
+        <button type="button" class="nav-tab" data-tab="reallinux">Linux VM <span class="nav-pill" style="color:var(--mint);">WASM</span></button>
+        <button type="button" class="nav-tab" data-tab="interviews">База вопросов <span class="nav-pill" id="interviewCountPill">0/40</span></button>
+        <button type="button" class="nav-tab" data-tab="glossary">Словарь</button>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn-sm" id="exportProgressBtn" title="Сохранить прогресс в JSON">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+        </button>
+        <button type="button" class="btn-outline" id="openTocHeaderBtn">Содержание</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- VIEW 1: Bootcamp Roadmap Hub -->
+  <main class="view-container" id="viewRoadmap">
+    <section class="hero-bootcamp">
+      <div class="hero-left">
+        <span class="hero-kicker">17 модулей · Теория + Симулятор + Полигон + Собесы</span>
+        <h1 class="hero-h1">Весь путь от Linux до Kubernetes и оффера</h1>
+        <p class="hero-desc">
+          Интерактивный буткемп для самообучения: видеоролики, пошаговые конспекты, виртуальный Linux/Docker/K8s-терминал с автопроверкой, боевые инциденты и база вопросов с техсобесов.
+        </p>
+        <div class="hero-cta-row">
+          <button type="button" class="btn-mint btn-lg" id="resumeBootcampBtn">Продолжить обучение →</button>
+          <button type="button" class="btn-outline btn-lg" id="goPoligonBtn">Открыть Полигон</button>
+        </div>
+      </div>
+
+      <div class="hero-stats-card">
+        <div class="stats-head">
+          <span>Ваш прогресс</span>
+          <span class="stats-pct" id="hubOverallPct">0%</span>
+        </div>
+        <div class="stats-bar-bg"><div class="stats-bar-fill" id="hubOverallBar"></div></div>
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <div class="stat-val" id="statLessonsVal">0/0</div>
+            <div class="stat-lbl">Уроков пройдено</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-val" id="statLabsVal">0/0</div>
+            <div class="stat-lbl">Практик решено</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-val" id="statPoligonVal">0/12</div>
+            <div class="stat-lbl">Инцидентов</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-val" id="statInterviewsVal">0/40</div>
+            <div class="stat-lbl">Вопросов собеса</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="program-section">
+      <div class="section-head-row">
+        <div>
+          <h2 class="section-title">Вся программа по шагам (17 модулей)</h2>
+          <p class="section-sub">Нажмите на любой модуль, чтобы раскрыть теорию, практику в терминале и тест.</p>
+        </div>
+        <button type="button" class="btn-outline" id="toggleAllModulesBtn">Раскрыть все модули</button>
+      </div>
+      <div class="modules-accordion" id="hubModulesList"></div>
+    </section>
+  </main>
+
+  <!-- VIEW 2: Active Lesson / Practice Lab / Exam -->
+  <section class="view-container hidden" id="viewLesson">
+    <!-- Sticky Lesson Toolbar -->
+    <div class="lesson-toolbar-wrap">
+      <div class="lesson-toolbar">
+        <button type="button" class="btn-outline" id="lessonTocBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="15" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="17" y2="18"></line>
+          </svg>
+          <span>Содержание</span>
+        </button>
+
+        <div class="progress-track-wrap" id="lessonProgressTrackWrap">
+          <div class="progress-segments" id="progressSegments"></div>
+          <span class="progress-counter" id="progressCounter">Шаг 1 из 1</span>
+        </div>
+
+        <div class="toolbar-right">
+          <div class="view-switcher" id="theoryViewSwitcher">
+            <button type="button" class="switch-btn active" id="modeStepBtn" title="По шагам">По шагам</button>
+            <button type="button" class="switch-btn" id="modeAllBtn" title="Все шаги целиком">Целиком</button>
+          </div>
+          <button type="button" class="btn-outline toolbar-chip" id="wideModeBtn" title="Шире / Уже">&lt;&gt; Шире</button>
+          <button type="button" class="btn-outline toolbar-chip term-switch-chip" id="toggleTheoryTermBtn" title="Открыть живой терминал справа">
+            <span>&gt;_ Терминал</span>
+            <span class="term-toggle-track"><span class="term-toggle-thumb"></span></span>
+          </button>
+          <button type="button" class="btn-mint" id="nextActionBtn">
+            <span id="nextActionLabel">Дальше</span> →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Container dynamically rendered for Theory, Practice (Split-Screen), or Exam -->
+    <div id="lessonStage"></div>
+  </section>
+
+  <!-- VIEW 3: Poligon (Production Incidents) -->
+  <main class="view-container hidden" id="viewPoligon">
+    <div id="poligonListView">
+      <div class="section-head-row">
+        <div>
+          <span class="hero-kicker">ПОЛИГОН · БОЕВЫЕ ТИКЕТЫ</span>
+          <h1 class="section-title" style="font-size:32px; margin-top:6px;">Инциденты продакшна</h1>
+          <p class="section-sub">Диагностируйте поломку по логам, метрикам и конфигам в виртуальном терминале и верните сервис в строй.</p>
+        </div>
+        <div class="filter-pills" id="poligonFilters">
+          <button type="button" class="filter-pill active" data-filter="all">Все</button>
+          <button type="button" class="filter-pill" data-filter="open">Открытые</button>
+          <button type="button" class="filter-pill" data-filter="solved">Решённые</button>
+        </div>
+      </div>
+      <div class="poligon-grid" id="poligonGrid"></div>
+    </div>
+
+    <div id="poligonLabView" class="hidden"></div>
+  </main>
+
+  <!-- VIEW 4: Interview Questions Bank -->
+  <main class="view-container hidden" id="viewInterviews">
+    <div class="section-head-row">
+      <div>
+        <span class="hero-kicker">ПОДГОТОВКА К ТЕХСОБЕСУ</span>
+        <h1 class="section-title" style="font-size:32px; margin-top:6px;">База вопросов с собеседований DevOps</h1>
+        <p class="section-sub">Проговаривайте ответ вслух, затем открывайте разбор и критерии оценки интервьюера.</p>
+      </div>
+      <input type="search" id="interviewSearch" class="search-input" placeholder="Поиск (inode, 502, OOM, etcd...)" />
+    </div>
+
+    <div class="interview-filters">
+      <div class="filter-pills" id="interviewTopicPills"></div>
+      <div class="filter-pills" id="interviewLevelPills">
+        <button type="button" class="filter-pill active" data-level="all">Все уровни</button>
+        <button type="button" class="filter-pill" data-level="Junior">Junior</button>
+        <button type="button" class="filter-pill" data-level="Middle">Middle</button>
+      </div>
+    </div>
+
+    <div class="interview-list" id="interviewList"></div>
+  </main>
+
+  <!-- VIEW 5: Unified Glossary -->
+  <main class="view-container hidden" id="viewGlossary">
+    <div class="section-head-row">
+      <div>
+        <span class="hero-kicker">СПРАВОЧНИК ТЕРМИНОВ</span>
+        <h1 class="section-title" style="font-size:32px; margin-top:6px;">Словарь DevOps-инженера</h1>
+        <p class="section-sub">Все ключевые понятия из 17 модулей в одном месте с быстрым поиском.</p>
+      </div>
+      <input type="search" id="glossarySearch" class="search-input" placeholder="Найти термин (inode, HPA, NAT, WAL...)" />
+    </div>
+    <div class="glossary-grid" id="globalGlossaryGrid" style="grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));"></div>
+  </main>
+
+  <!-- VIEW 6: Full-Screen Real Linux 6.8 WASM VM -->
+  <main class="view-container hidden" id="viewRealLinux">
+    <div class="section-head-row">
+      <div>
+        <span class="hero-kicker">НАСТОЯЩЕЕ ЯДРО LINUX 6.8 В БРАУЗЕРЕ · v86 WASM + xterm.js</span>
+        <h1 class="section-title" style="font-size:30px; margin-top:6px;">Реальный Linux-терминал (без VPS и бэкенда)</h1>
+        <p class="section-sub">Настоящая виртуальная машина x86 работает прямо в вашей вкладке — идеально для Linux, Bash, grep/awk/sed, прав доступа, tar, процессов и скриптов.</p>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span class="overall-pill" id="fullVmStatusPill" style="padding:7px 12px; border-radius:999px; background:var(--bg-card); border:1px solid var(--border); font-size:12.5px; color:var(--mint);">Готов к запуску</span>
+        <button type="button" class="btn-outline" id="fullVmRebootBtn">↻ Перезагрузить VM</button>
+      </div>
+    </div>
+
+    <div class="vm-quickbar" id="vmQuickbar">
+      <button type="button" class="filter-pill" data-vmcmd="uname -a">uname -a</button>
+      <button type="button" class="filter-pill" data-vmcmd="ls -la /">ls -la /</button>
+      <button type="button" class="filter-pill" data-vmcmd="df -h">df -h</button>
+      <button type="button" class="filter-pill" data-vmcmd="free -m">free -m</button>
+      <button type="button" class="filter-pill" data-vmcmd="ps aux">ps aux</button>
+      <button type="button" class="filter-pill" data-vmcmd="cat /proc/cpuinfo | head -n 12">cpuinfo</button>
+      <button type="button" class="filter-pill" data-vmcmd="cat /etc/passwd | head -n 10">/etc/passwd</button>
+    </div>
+
+    <div class="full-vm-shell">
+      <div class="terminal-top">
+        <div class="term-title"><span class="term-ready-dot"></span>linux-6.8-wasm · /dev/ttyS0 (xterm.js)</div>
+        <span style="font-size:12px; color:var(--text-dim);">128 MB RAM · Buildroot / BusyBox · 100% Client-Side</span>
+      </div>
+      <div class="xterm-mount" id="fullVmMount"></div>
+    </div>
+  </main>
+
+  <!-- Slide-over Course Drawer -->
+  <div class="drawer-backdrop hidden" id="tocBackdrop"></div>
+  <aside class="toc-drawer hidden" id="tocDrawer" aria-label="Содержание буткемпа">
+    <div class="drawer-head">
+      <div>
+        <div class="drawer-kicker">ВСЕ 17 МОДУЛЕЙ</div>
+        <h2 class="drawer-title">Содержание буткемпа</h2>
+      </div>
+      <button type="button" class="icon-btn-sm" id="closeTocBtn" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="drawer-modules" id="drawerModules"></div>
+    <div class="drawer-footer">
+      <button type="button" class="btn-outline" style="width:100%; justify-content:center; color:#ff9a9a;" id="resetAllBtn">Сбросить весь прогресс</button>
+    </div>
+  </aside>
+
+  <!-- Scripts (works directly on file:// and http://localhost) -->
+  <script src="./vendor/xterm/xterm.js"></script>
+  <script src="./vendor/xterm/addon-fit.js"></script>
+  <script src="./vendor/v86/libv86.js"></script>
+  <script src="./engine/storage.js"></script>
+  <script src="./engine/simulator.js"></script>
+  <script src="./engine/real-linux.js"></script>
+  <script src="./data/m01_m03.js"></script>
+  <script src="./data/m04_m06.js"></script>
+  <script src="./data/m07_m09.js"></script>
+  <script src="./data/m10_m12.js"></script>
+  <script src="./data/m13_m14.js"></script>
+  <script src="./data/m15_m17.js"></script>
+  <script src="./data/poligon.js"></script>
+  <script src="./data/interviews.js"></script>
+  <script src="./engine/app.js"></script>
+</body>
+</html>
