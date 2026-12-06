@@ -14,6 +14,7 @@ window.BootcampStorage = (() => {
     examScores: {},         // { [lessonId]: { score, total, passed, answers } }
     poligonSolved: {},      // { [incidentId]: true }
     interviewStatus: {},    // { [qId]: "known" | "review" }
+    flashcardStatus: {},    // { [cardId]: "known" | "hard" | "again" }
     quizState: {},          // { [quizKey]: { selected, correct } }
     manualVideoDone: {},    // { [lessonId]: true }
     careerSimState: {}      // { [simId]: any }

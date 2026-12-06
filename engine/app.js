@@ -10,6 +10,8 @@
   ];
   const POLIGON = window.BOOTCAMP_POLIGON || [];
   const INTERVIEWS = window.BOOTCAMP_INTERVIEWS || [];
+  const FLASHCARDS = window.BOOTCAMP_FLASHCARDS || [];
+  const CHEATSHEETS = window.BOOTCAMP_CHEATSHEETS || [];
 
   const ALL_LESSONS = [];
   for (const mod of MODULES) {
@@ -26,6 +28,17 @@
   let interviewLevel = "all";
   let interviewQuery = "";
   let glossaryQuery = "";
+  let cardTopic = "Все";
+  let cardStatusFilter = "all";
+  let cardOrder = FLASHCARDS.map((c) => c.id);
+  let cardIndex = 0;
+  let cardFlipped = false;
+  let cheatsheetTopic = "Все";
+  let cheatsheetQuery = "";
+  let searchOpen = false;
+  let searchTypeFilter = "all";
+  let searchSelectedIdx = 0;
+  let lastSearchResults = [];
   let theoryWideMode = false;
   let theoryTermOpen = false;
   let theoryTermEngine = "sim"; // "sim" | "real"
@@ -80,6 +93,8 @@
     roadmap: document.getElementById("viewRoadmap"),
     lesson: document.getElementById("viewLesson"),
     poligon: document.getElementById("viewPoligon"),
+    cards: document.getElementById("viewCards"),
+    cheatsheets: document.getElementById("viewCheatsheets"),
     reallinux: document.getElementById("viewRealLinux"),
     interviews: document.getElementById("viewInterviews"),
     glossary: document.getElementById("viewGlossary")
@@ -92,12 +107,15 @@
     const doneLabs = labs.filter((l) => state.labChecksPassed[l.id]).length;
     const donePoligon = POLIGON.filter((p) => state.poligonSolved[p.id]).length;
     const knownInterviews = INTERVIEWS.filter((q) => state.interviewStatus[q.id] === "known").length;
+    const knownCards = FLASHCARDS.filter((c) => (state.flashcardStatus || {})[c.id] === "known").length;
 
     const totalPoints = totalLessons + POLIGON.length;
     const earnedPoints = doneLessons + donePoligon;
     const pct = totalPoints ? Math.round((earnedPoints / totalPoints) * 100) : 0;
 
     document.getElementById("poligonCountPill").textContent = `${donePoligon}/${POLIGON.length}`;
+    const cardsPill = document.getElementById("cardsCountPill");
+    if (cardsPill) cardsPill.textContent = `${knownCards}/${FLASHCARDS.length}`;
     document.getElementById("interviewCountPill").textContent = `${knownInterviews}/${INTERVIEWS.length}`;
     document.getElementById("hubOverallPct").textContent = `${pct}%`;
     document.getElementById("hubOverallBar").style.width = `${pct}%`;
@@ -121,6 +139,8 @@
     if (tab === "roadmap") renderRoadmapHub();
     if (tab === "lesson") renderActiveLesson();
     if (tab === "poligon") renderPoligon();
+    if (tab === "cards") renderFlashcards();
+    if (tab === "cheatsheets") renderCheatsheets();
     if (tab === "reallinux") renderFullRealLinux();
     if (tab === "interviews") renderInterviews();
     if (tab === "glossary") renderGlobalGlossary();
@@ -1250,6 +1270,417 @@
       : `<div class="visual-card">Термины не найдены.</div>`;
   }
 
+  // ==================== VIEW 7: FLASHCARDS ====================
+  function getFilteredCards() {
+    const statusMap = state.flashcardStatus || {};
+    const ordered = cardOrder
+      .map((id) => FLASHCARDS.find((c) => c.id === id))
+      .filter(Boolean);
+    return ordered.filter((c) => {
+      const st = statusMap[c.id];
+      const okTopic = cardTopic === "Все" || c.topic === cardTopic;
+      const okStatus =
+        cardStatusFilter === "all" ||
+        (cardStatusFilter === "known" && st === "known") ||
+        (cardStatusFilter === "due" && st !== "known");
+      return okTopic && okStatus;
+    });
+  }
+
+  function rateCurrentCard(rating) {
+    const list = getFilteredCards();
+    if (!list.length) return;
+    const safeIdx = Math.min(cardIndex, list.length - 1);
+    const card = list[safeIdx];
+    if (!state.flashcardStatus) state.flashcardStatus = {};
+    state.flashcardStatus[card.id] = rating;
+    save();
+    updateGlobalCounters();
+    cardFlipped = false;
+    const nextList = getFilteredCards();
+    if (!nextList.length) {
+      cardIndex = 0;
+    } else if (cardStatusFilter === "all") {
+      cardIndex = (safeIdx + 1) % nextList.length;
+    } else {
+      cardIndex = safeIdx % nextList.length;
+    }
+    renderFlashcards();
+  }
+
+  function renderFlashcards() {
+    const topicWrap = document.getElementById("cardsTopicPills");
+    const topics = ["Все", ...Array.from(new Set(FLASHCARDS.map((c) => c.topic)))];
+    topicWrap.innerHTML = topics
+      .map((t) => `<button type="button" class="filter-pill ${cardTopic === t ? "active" : ""}" data-ctopic="${esc(t)}">${esc(t)}</button>`)
+      .join("");
+    topicWrap.querySelectorAll("[data-ctopic]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        cardTopic = btn.dataset.ctopic;
+        cardIndex = 0;
+        cardFlipped = false;
+        renderFlashcards();
+      });
+    });
+
+    const statusMap = state.flashcardStatus || {};
+    const knownTotal = FLASHCARDS.filter((c) => statusMap[c.id] === "known").length;
+    const pct = FLASHCARDS.length ? Math.round((knownTotal / FLASHCARDS.length) * 100) : 0;
+    document.getElementById("cardsProgressText").textContent = `Выучено: ${knownTotal} из ${FLASHCARDS.length} (${pct}%)`;
+    document.getElementById("cardsMasteryBar").style.width = `${pct}%`;
+
+    const list = getFilteredCards();
+    const stage = document.getElementById("flashcardStage");
+    if (!list.length) {
+      document.getElementById("cardsQueuePos").textContent = "0 / 0";
+      stage.innerHTML = `
+        <div class="visual-card" style="text-align:center; padding:36px 24px;">
+          <div style="font-size:28px; margin-bottom:8px;">🎉</div>
+          <div style="font-size:18px; font-weight:700; margin-bottom:6px;">В этой выборке все карточки пройдены!</div>
+          <p style="color:var(--text-muted); margin:0 0 16px;">Переключите фильтр на «Все» или выберите другую тему.</p>
+          <button type="button" class="btn-mint" id="cardsShowAllBtn">Показать все карточки</button>
+        </div>
+      `;
+      stage.querySelector("#cardsShowAllBtn")?.addEventListener("click", () => {
+        cardTopic = "Все";
+        cardStatusFilter = "all";
+        document.querySelectorAll("#cardsStatusPills .filter-pill").forEach((b) => b.classList.toggle("active", b.dataset.cstatus === "all"));
+        cardIndex = 0;
+        cardFlipped = false;
+        renderFlashcards();
+      });
+      return;
+    }
+
+    if (cardIndex >= list.length) cardIndex = 0;
+    if (cardIndex < 0) cardIndex = list.length - 1;
+    const card = list[cardIndex];
+    const st = statusMap[card.id];
+    const stLabel = st === "known" ? "✓ Выучено" : st === "hard" ? "● Повторить" : st === "again" ? "✕ Сложная" : "Новая";
+    document.getElementById("cardsQueuePos").textContent = `${cardIndex + 1} / ${list.length}`;
+
+    stage.innerHTML = `
+      <div class="flashcard-box ${cardFlipped ? "flipped" : ""}" id="activeFlashcard" tabindex="0">
+        <div>
+          <div class="flashcard-top">
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <span class="flashcard-side-pill ${cardFlipped ? "answer" : ""}">${cardFlipped ? "Ответ" : "Вопрос"}</span>
+              <span class="badge-topic">${esc(card.topic)}</span>
+              <span class="badge-level">${esc(card.tag)}</span>
+            </div>
+            <span style="font-size:12px; color:${st === "known" ? "var(--mint)" : "var(--text-dim)"}; font-weight:600;">${stLabel}</span>
+          </div>
+
+          ${
+            !cardFlipped
+              ? `
+                <h2 class="flashcard-question">${inlineMd(card.front)}</h2>
+                ${card.code ? `<pre class="flashcard-code"><code>${esc(card.code)}</code></pre>` : ""}
+              `
+              : `
+                <div style="font-size:13px; color:var(--text-dim); margin-bottom:10px;">${inlineMd(card.front)}</div>
+                <p class="flashcard-answer">${inlineMd(card.back)}</p>
+                ${card.code ? `<pre class="flashcard-code"><code>${esc(card.code)}</code></pre>` : ""}
+                ${card.tip ? `<div class="flashcard-tip"><strong>🔥 Из практики:</strong> ${inlineMd(card.tip)}</div>` : ""}
+              `
+          }
+        </div>
+
+        <div class="flashcard-hint-foot">
+          <span>${cardFlipped ? "Оцените, насколько уверенно вспомнили ответ" : "Нажмите на карточку или Space, чтобы увидеть ответ"}</span>
+          <span style="font-family:var(--font-mono); color:var(--mint);">${cardFlipped ? "↺ К вопросу" : "↻ Перевернуть"}</span>
+        </div>
+      </div>
+
+      <div class="flashcard-actions-bar">
+        <button type="button" class="btn-outline" id="cardPrevBtn">← Назад</button>
+        <div class="flashcard-rate-group">
+          ${
+            cardFlipped
+              ? `
+                <button type="button" class="rate-btn again" data-rate="again">1 · Не помню</button>
+                <button type="button" class="rate-btn hard" data-rate="hard">2 · Сомневаюсь</button>
+                <button type="button" class="rate-btn known" data-rate="known">3 · Помню отлично</button>
+              `
+              : `<button type="button" class="btn-mint" id="cardFlipBtn">Показать ответ (Space)</button>`
+          }
+        </div>
+        <button type="button" class="btn-outline" id="cardNextBtn">Дальше →</button>
+      </div>
+    `;
+
+    stage.querySelector("#activeFlashcard").addEventListener("click", () => {
+      cardFlipped = !cardFlipped;
+      renderFlashcards();
+    });
+    stage.querySelector("#cardFlipBtn")?.addEventListener("click", () => {
+      cardFlipped = true;
+      renderFlashcards();
+    });
+    stage.querySelector("#cardPrevBtn").addEventListener("click", () => {
+      cardIndex = (cardIndex - 1 + list.length) % list.length;
+      cardFlipped = false;
+      renderFlashcards();
+    });
+    stage.querySelector("#cardNextBtn").addEventListener("click", () => {
+      cardIndex = (cardIndex + 1) % list.length;
+      cardFlipped = false;
+      renderFlashcards();
+    });
+    stage.querySelectorAll("[data-rate]").forEach((btn) => {
+      btn.addEventListener("click", () => rateCurrentCard(btn.dataset.rate));
+    });
+  }
+
+  // ==================== VIEW 8: CHEATSHEETS ====================
+  function renderCheatsheets() {
+    const topicWrap = document.getElementById("cheatsheetTopicPills");
+    const topics = ["Все", ...Array.from(new Set(CHEATSHEETS.map((c) => c.topic)))];
+    topicWrap.innerHTML = topics
+      .map((t) => `<button type="button" class="filter-pill ${cheatsheetTopic === t ? "active" : ""}" data-cstopic="${esc(t)}">${esc(t)}</button>`)
+      .join("");
+    topicWrap.querySelectorAll("[data-cstopic]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        cheatsheetTopic = btn.dataset.cstopic;
+        renderCheatsheets();
+      });
+    });
+
+    const q = cheatsheetQuery.trim().toLowerCase();
+    const grid = document.getElementById("cheatsheetsGrid");
+    const sections = CHEATSHEETS.filter((s) => cheatsheetTopic === "Все" || s.topic === cheatsheetTopic)
+      .map((s) => {
+        const items = q
+          ? s.items.filter((it) => (it.cmd + " " + it.desc + " " + s.title + " " + s.topic).toLowerCase().includes(q))
+          : s.items;
+        return { ...s, items };
+      })
+      .filter((s) => s.items.length > 0);
+
+    if (!sections.length) {
+      grid.innerHTML = `<div class="visual-card">Команды по запросу не найдены.</div>`;
+      return;
+    }
+
+    grid.innerHTML = sections
+      .map(
+        (sec) => `
+        <section class="cs-card">
+          <div class="cs-card-head">
+            <span class="cs-card-icon">${sec.icon}</span>
+            <div>
+              <h2 class="cs-card-title">${esc(sec.title)}</h2>
+              <div class="cs-card-sub">${esc(sec.subtitle)}</div>
+            </div>
+          </div>
+          <div class="cs-items">
+            ${sec.items
+              .map(
+                (it) => `
+                <div class="cs-row">
+                  <div class="cs-row-top">
+                    <code class="cs-cmd">${esc(it.cmd)}</code>
+                    <button type="button" class="copy-btn" data-copycmd="${esc(it.cmd)}">Копировать</button>
+                  </div>
+                  <div class="cs-desc">${esc(it.desc)}</div>
+                </div>
+              `
+              )
+              .join("")}
+          </div>
+        </section>
+      `
+      )
+      .join("");
+
+    grid.querySelectorAll("[data-copycmd]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const text = btn.dataset.copycmd;
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        }
+        const orig = btn.textContent;
+        btn.textContent = "✓ Скопировано";
+        btn.style.color = "var(--mint)";
+        btn.style.borderColor = "var(--mint)";
+        setTimeout(() => {
+          btn.textContent = orig;
+          btn.style.color = "";
+          btn.style.borderColor = "";
+        }, 1200);
+      });
+    });
+  }
+
+  // ==================== GLOBAL SEARCH MODAL (/ or Ctrl+K) ====================
+  function buildSearchCorpus() {
+    const items = [];
+    for (const l of ALL_LESSONS) {
+      const kindLabel = l.kind === "practice" ? "Практика" : l.kind === "exam" ? "Квиз" : "Теория";
+      items.push({
+        type: "lesson",
+        badge: `${kindLabel} · ${l.moduleNum}`,
+        title: l.title,
+        sub: l.moduleTitle,
+        haystack: `${l.title} ${l.moduleTitle} ${l.moduleNum} ${l.summary || ""}`.toLowerCase(),
+        action: () => openLesson(l.id)
+      });
+    }
+    for (const sec of CHEATSHEETS) {
+      for (const row of sec.items) {
+        items.push({
+          type: "cheatsheet",
+          badge: `Шпаргалка · ${sec.topic}`,
+          title: row.cmd,
+          sub: `${row.desc} (${sec.title})`,
+          haystack: `${row.cmd} ${row.desc} ${sec.title} ${sec.topic}`.toLowerCase(),
+          action: () => {
+            cheatsheetTopic = "Все";
+            cheatsheetQuery = row.cmd.split(/\s+/)[0];
+            document.getElementById("cheatsheetSearch").value = cheatsheetQuery;
+            switchTab("cheatsheets");
+          }
+        });
+      }
+    }
+    for (const c of FLASHCARDS) {
+      items.push({
+        type: "card",
+        badge: `Карточка · ${c.topic}`,
+        title: c.front,
+        sub: c.back.replace(/\*\*/g, ""),
+        haystack: `${c.front} ${c.back} ${c.code || ""} ${c.topic} ${c.tag}`.toLowerCase(),
+        action: () => {
+          cardTopic = "Все";
+          cardStatusFilter = "all";
+          document.querySelectorAll("#cardsStatusPills .filter-pill").forEach((b) => b.classList.toggle("active", b.dataset.cstatus === "all"));
+          const idx = cardOrder.indexOf(c.id);
+          cardIndex = idx >= 0 ? idx : 0;
+          cardFlipped = false;
+          switchTab("cards");
+        }
+      });
+    }
+    for (const p of POLIGON) {
+      items.push({
+        type: "poligon",
+        badge: `Полигон · ${p.id}`,
+        title: p.title,
+        sub: p.summary,
+        haystack: `${p.id} ${p.title} ${p.summary} ${p.topic || ""}`.toLowerCase(),
+        action: () => {
+          activeIncidentId = p.id;
+          switchTab("poligon");
+        }
+      });
+    }
+    for (const q of INTERVIEWS) {
+      const qText = q.q || q.question || "";
+      items.push({
+        type: "interview",
+        badge: `Собес · ${q.level}`,
+        title: qText,
+        sub: q.topic,
+        haystack: `${qText} ${q.answer || ""} ${q.note || ""} ${q.topic} ${q.level}`.toLowerCase(),
+        action: () => {
+          interviewTopic = "Все";
+          interviewLevel = "all";
+          interviewQuery = qText.slice(0, 28);
+          document.getElementById("interviewSearch").value = interviewQuery;
+          switchTab("interviews");
+        }
+      });
+    }
+    for (const mod of MODULES) {
+      for (const l of mod.lessons) {
+        for (const st of (l.steps || [])) {
+          for (const b of (st.blocks || [])) {
+            if (b.type === "glossary") {
+              for (const g of b.items) {
+                items.push({
+                  type: "glossary",
+                  badge: `Словарь · ${mod.num}`,
+                  title: g.term,
+                  sub: g.desc,
+                  haystack: `${g.term} ${g.desc} ${mod.title}`.toLowerCase(),
+                  action: () => {
+                    glossaryQuery = g.term;
+                    document.getElementById("glossarySearch").value = g.term;
+                    switchTab("glossary");
+                  }
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+    return items;
+  }
+
+  const SEARCH_CORPUS = buildSearchCorpus();
+
+  function renderGlobalSearchResults() {
+    const input = document.getElementById("globalSearchInput");
+    const box = document.getElementById("globalSearchResults");
+    const q = (input.value || "").trim().toLowerCase();
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+
+    const matches = SEARCH_CORPUS.filter((it) => {
+      if (searchTypeFilter !== "all" && it.type !== searchTypeFilter) return false;
+      if (!tokens.length) return true;
+      return tokens.every((tok) => it.haystack.includes(tok));
+    }).slice(0, 40);
+
+    lastSearchResults = matches;
+    if (searchSelectedIdx >= matches.length) searchSelectedIdx = 0;
+
+    if (!matches.length) {
+      box.innerHTML = `<div class="search-empty">Ничего не найдено по запросу «${esc(q)}»</div>`;
+      return;
+    }
+
+    box.innerHTML = matches
+      .map(
+        (m, idx) => `
+        <button type="button" class="search-res-item ${idx === searchSelectedIdx ? "active" : ""}" data-sidx="${idx}">
+          <div class="search-res-main">
+            <div class="search-res-title">${esc(m.title)}</div>
+            <div class="search-res-sub">${esc(m.sub)}</div>
+          </div>
+          <span class="search-res-badge">${esc(m.badge)}</span>
+        </button>
+      `
+      )
+      .join("");
+
+    box.querySelectorAll("[data-sidx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.sidx);
+        const item = lastSearchResults[idx];
+        closeGlobalSearch();
+        if (item) item.action();
+      });
+    });
+  }
+
+  function openGlobalSearch() {
+    searchOpen = true;
+    searchSelectedIdx = 0;
+    document.getElementById("globalSearchBackdrop").classList.remove("hidden");
+    document.getElementById("globalSearchModal").classList.remove("hidden");
+    const inp = document.getElementById("globalSearchInput");
+    inp.focus();
+    inp.select();
+    renderGlobalSearchResults();
+  }
+
+  function closeGlobalSearch() {
+    searchOpen = false;
+    document.getElementById("globalSearchBackdrop").classList.add("hidden");
+    document.getElementById("globalSearchModal").classList.add("hidden");
+  }
+
   // ==================== TOC DRAWER ====================
   function openToc() {
     const container = document.getElementById("drawerModules");
@@ -1362,6 +1793,58 @@
     renderGlobalGlossary();
   });
 
+  // Flashcards controls
+  document.getElementById("cardsStatusPills").querySelectorAll(".filter-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      cardStatusFilter = btn.dataset.cstatus;
+      document.querySelectorAll("#cardsStatusPills .filter-pill").forEach((b) => b.classList.toggle("active", b === btn));
+      cardIndex = 0;
+      cardFlipped = false;
+      renderFlashcards();
+    });
+  });
+  document.getElementById("cardsShuffleBtn").addEventListener("click", () => {
+    for (let i = cardOrder.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [cardOrder[i], cardOrder[j]] = [cardOrder[j], cardOrder[i]];
+    }
+    cardIndex = 0;
+    cardFlipped = false;
+    renderFlashcards();
+  });
+  document.getElementById("cardsResetBtn").addEventListener("click", () => {
+    if (confirm("Сбросить прогресс по всем карточкам?")) {
+      state.flashcardStatus = {};
+      save();
+      updateGlobalCounters();
+      cardIndex = 0;
+      cardFlipped = false;
+      renderFlashcards();
+    }
+  });
+
+  // Cheatsheets search
+  document.getElementById("cheatsheetSearch").addEventListener("input", (e) => {
+    cheatsheetQuery = e.target.value;
+    renderCheatsheets();
+  });
+
+  // Global search modal controls
+  document.getElementById("globalSearchBtn").addEventListener("click", openGlobalSearch);
+  document.getElementById("globalSearchBackdrop").addEventListener("click", closeGlobalSearch);
+  document.getElementById("globalSearchInput").addEventListener("input", () => {
+    searchSelectedIdx = 0;
+    renderGlobalSearchResults();
+  });
+  document.getElementById("globalSearchFilters").querySelectorAll(".filter-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      searchTypeFilter = btn.dataset.stype;
+      document.querySelectorAll("#globalSearchFilters .filter-pill").forEach((b) => b.classList.toggle("active", b === btn));
+      searchSelectedIdx = 0;
+      renderGlobalSearchResults();
+    });
+  });
+
   document.getElementById("fullVmRebootBtn").addEventListener("click", () => {
     window.RealLinuxVM.reboot();
   });
@@ -1372,7 +1855,67 @@
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeToc();
+    const tag = (e.target?.tagName || "").toLowerCase();
+    const isEditable = tag === "input" || tag === "textarea" || e.target?.isContentEditable || Boolean(e.target?.closest?.(".xterm"));
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      if (searchOpen) closeGlobalSearch();
+      else openGlobalSearch();
+      return;
+    }
+
+    if (e.key === "/" && !isEditable && !searchOpen) {
+      e.preventDefault();
+      openGlobalSearch();
+      return;
+    }
+
+    if (e.key === "Escape") {
+      if (searchOpen) closeGlobalSearch();
+      closeToc();
+      return;
+    }
+
+    if (searchOpen) {
+      if (e.key === "ArrowDown" && lastSearchResults.length) {
+        e.preventDefault();
+        searchSelectedIdx = (searchSelectedIdx + 1) % lastSearchResults.length;
+        renderGlobalSearchResults();
+      } else if (e.key === "ArrowUp" && lastSearchResults.length) {
+        e.preventDefault();
+        searchSelectedIdx = (searchSelectedIdx - 1 + lastSearchResults.length) % lastSearchResults.length;
+        renderGlobalSearchResults();
+      } else if (e.key === "Enter" && lastSearchResults[searchSelectedIdx]) {
+        e.preventDefault();
+        const item = lastSearchResults[searchSelectedIdx];
+        closeGlobalSearch();
+        item.action();
+      }
+      return;
+    }
+
+    // Keyboard shortcuts on Flashcards tab
+    if (state.activeTab === "cards" && !isEditable) {
+      const list = getFilteredCards();
+      if (!list.length) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        cardFlipped = !cardFlipped;
+        renderFlashcards();
+      } else if (e.key === "ArrowRight") {
+        cardIndex = (cardIndex + 1) % list.length;
+        cardFlipped = false;
+        renderFlashcards();
+      } else if (e.key === "ArrowLeft") {
+        cardIndex = (cardIndex - 1 + list.length) % list.length;
+        cardFlipped = false;
+        renderFlashcards();
+      } else if (cardFlipped && (e.key === "1" || e.key === "2" || e.key === "3")) {
+        const map = { "1": "again", "2": "hard", "3": "known" };
+        rateCurrentCard(map[e.key]);
+      }
+    }
   });
 
   // Boot

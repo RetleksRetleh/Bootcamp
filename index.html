@@ -30,12 +30,22 @@
         <button type="button" class="nav-tab active" data-tab="roadmap">Программа</button>
         <button type="button" class="nav-tab" data-tab="lesson">Обучение</button>
         <button type="button" class="nav-tab" data-tab="poligon">Полигон <span class="nav-pill" id="poligonCountPill">0/12</span></button>
+        <button type="button" class="nav-tab" data-tab="cards">Карточки <span class="nav-pill" id="cardsCountPill">0/48</span></button>
+        <button type="button" class="nav-tab" data-tab="cheatsheets">Шпаргалки</button>
         <button type="button" class="nav-tab" data-tab="reallinux">Linux VM <span class="nav-pill" style="color:var(--mint);">WASM</span></button>
-        <button type="button" class="nav-tab" data-tab="interviews">База вопросов <span class="nav-pill" id="interviewCountPill">0/40</span></button>
+        <button type="button" class="nav-tab" data-tab="interviews">Собесы <span class="nav-pill" id="interviewCountPill">0/40</span></button>
         <button type="button" class="nav-tab" data-tab="glossary">Словарь</button>
       </nav>
 
       <div class="header-actions">
+        <button type="button" class="search-trigger-btn" id="globalSearchBtn" title="Глобальный поиск по всему буткемпу (/ или Ctrl+K)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <span>Поиск</span>
+          <kbd>/</kbd>
+        </button>
         <button type="button" class="icon-btn-sm" id="exportProgressBtn" title="Сохранить прогресс в JSON">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -232,6 +242,82 @@
     </div>
   </main>
 
+  <!-- VIEW 7: Flashcards (Active Recall) -->
+  <main class="view-container hidden" id="viewCards">
+    <div class="section-head-row">
+      <div>
+        <span class="hero-kicker">ИНТЕРВАЛЬНОЕ ПОВТОРЕНИЕ · ACTIVE RECALL</span>
+        <h1 class="section-title" style="font-size:32px; margin-top:6px;">Карточки DevOps</h1>
+        <p class="section-sub">Нажмите на карточку (или <kbd>Space</kbd>), чтобы перевернуть. Оценивайте знание клавишами <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>.</p>
+      </div>
+      <div class="cards-head-actions">
+        <button type="button" class="btn-outline" id="cardsShuffleBtn">⇄ Перемешать</button>
+        <button type="button" class="btn-outline" id="cardsResetBtn">↻ Сбросить</button>
+      </div>
+    </div>
+
+    <div class="cards-controls-bar">
+      <div class="filter-pills" id="cardsTopicPills"></div>
+      <div class="filter-pills" id="cardsStatusPills">
+        <button type="button" class="filter-pill active" data-cstatus="all">Все</button>
+        <button type="button" class="filter-pill" data-cstatus="due">К повторению</button>
+        <button type="button" class="filter-pill" data-cstatus="known">Выучено</button>
+      </div>
+    </div>
+
+    <div class="cards-progress-strip">
+      <div class="cards-progress-meta">
+        <span id="cardsProgressText">Изучено: 0 из 48</span>
+        <span id="cardsQueuePos" style="font-family:var(--font-mono); color:var(--mint);">1 / 48</span>
+      </div>
+      <div class="stats-bar-bg"><div class="stats-bar-fill" id="cardsMasteryBar"></div></div>
+    </div>
+
+    <div class="flashcard-stage" id="flashcardStage"></div>
+  </main>
+
+  <!-- VIEW 8: Cheatsheets -->
+  <main class="view-container hidden" id="viewCheatsheets">
+    <div class="section-head-row">
+      <div>
+        <span class="hero-kicker">ШПАРГАЛКИ · БЫСТРЫЙ СПРАВОЧНИК КОМАНД</span>
+        <h1 class="section-title" style="font-size:32px; margin-top:6px;">Шпаргалки DevOps-инженера</h1>
+        <p class="section-sub">Готовые рабочие команды по Linux, сетям, Nginx, Git, Docker, CI/CD, Ansible, Terraform, Kubernetes и БД. Нажмите на команду, чтобы скопировать.</p>
+      </div>
+      <input type="search" id="cheatsheetSearch" class="search-input" placeholder="Найти команду (journalctl, awk, helm, pg_dump...)" />
+    </div>
+    <div class="filter-pills" id="cheatsheetTopicPills" style="margin-bottom:18px;"></div>
+    <div class="cheatsheets-grid" id="cheatsheetsGrid"></div>
+  </main>
+
+  <!-- Global Search Modal (/ or Ctrl+K) -->
+  <div class="drawer-backdrop hidden" id="globalSearchBackdrop"></div>
+  <div class="search-modal hidden" id="globalSearchModal" role="dialog" aria-modal="true" aria-label="Глобальный поиск">
+    <div class="search-modal-head">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#56FEAE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input type="text" id="globalSearchInput" class="search-modal-input" placeholder="Искать уроки, практики, команды, карточки, инциденты, термины..." autocomplete="off" />
+      <kbd class="search-esc-kbd">ESC</kbd>
+    </div>
+    <div class="search-modal-filters" id="globalSearchFilters">
+      <button type="button" class="filter-pill active" data-stype="all">Всё</button>
+      <button type="button" class="filter-pill" data-stype="lesson">Уроки</button>
+      <button type="button" class="filter-pill" data-stype="cheatsheet">Шпаргалки</button>
+      <button type="button" class="filter-pill" data-stype="card">Карточки</button>
+      <button type="button" class="filter-pill" data-stype="poligon">Полигон</button>
+      <button type="button" class="filter-pill" data-stype="interview">Собесы</button>
+      <button type="button" class="filter-pill" data-stype="glossary">Словарь</button>
+    </div>
+    <div class="search-modal-results" id="globalSearchResults"></div>
+    <div class="search-modal-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> выбор</span>
+      <span><kbd>Enter</kbd> открыть</span>
+      <span><kbd>Esc</kbd> закрыть</span>
+    </div>
+  </div>
+
   <!-- Slide-over Course Drawer -->
   <div class="drawer-backdrop hidden" id="tocBackdrop"></div>
   <aside class="toc-drawer hidden" id="tocDrawer" aria-label="Содержание буткемпа">
@@ -263,6 +349,7 @@
   <script src="./data/m15_m17.js"></script>
   <script src="./data/poligon.js"></script>
   <script src="./data/interviews.js"></script>
+  <script src="./data/flashcards_cheatsheets.js"></script>
   <script src="./engine/app.js"></script>
 </body>
 </html>
