@@ -1608,7 +1608,7 @@ html, body {
   margin-top: 5px;
 }
 
-@media (max-width: 1240px) {
+@media (max-width: 1380px) {
   .header-inner { flex-wrap: wrap; }
   .main-nav { order: 3; width: 100%; overflow-x: auto; }
 }
